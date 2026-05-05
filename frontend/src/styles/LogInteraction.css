@@ -1,0 +1,523 @@
+/* ── App Shell ─────────────────────────────────────────────── */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Header ─────────────────────────────────────────────────── */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  height: 60px;
+  background: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.app-header__left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.app-header__logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-header__logo-icon {
+  font-size: 20px;
+}
+
+.app-header__logo-text {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a73e8;
+  letter-spacing: 0.5px;
+}
+
+.app-header__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #202124;
+  border-left: 1px solid #e0e0e0;
+  padding-left: 20px;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.saved-badge {
+  font-size: 12px;
+  color: #1a73e8;
+  background: #e8f0fe;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Pulsing amber pill that warns the user the current form
+   has edits that haven't been written to the database yet. */
+.saved-badge--dirty {
+  color: #b06000;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  animation: dirtyPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dirtyPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(252, 211, 77, 0.6); }
+  50%      { box-shadow: 0 0 0 4px rgba(252, 211, 77, 0); }
+}
+
+.new-btn {
+  font-size: 13px;
+  font-weight: 500;
+  color: #5f6368;
+  background: none;
+  border: 1px solid #dadce0;
+  padding: 8px 16px;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+
+.new-btn:hover {
+  background: #f8f9fa;
+  border-color: #bdc1c6;
+}
+
+.save-btn {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 20px;
+  border-radius: 6px;
+  border: none;
+  transition: all 0.2s;
+  min-width: 140px;
+}
+
+.save-btn--idle,
+.save-btn--error {
+  background: #1a73e8;
+  color: #ffffff;
+}
+
+.save-btn--idle:hover:not(:disabled) {
+  background: #1557b0;
+  box-shadow: 0 2px 8px rgba(26, 115, 232, 0.3);
+}
+
+.save-btn--saving {
+  background: #e8f0fe;
+  color: #1a73e8;
+}
+
+.save-btn--saved {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.save-btn--error {
+  background: #fce8e6;
+  color: #c62828;
+}
+
+.save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Split Screen ───────────────────────────────────────────── */
+.split-screen {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel--left {
+  width: 50%;
+  background: #f8f9fa;
+}
+
+.panel--right {
+  width: 50%;
+  background: #ffffff;
+}
+
+.panel-divider {
+  width: 1px;
+  background: #e0e0e0;
+  flex-shrink: 0;
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  flex-shrink: 0;
+}
+
+.panel__header-icon {
+  font-size: 16px;
+}
+
+.panel__header-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #202124;
+}
+
+.panel__header-subtitle {
+  font-size: 12px;
+  color: #5f6368;
+  margin-left: auto;
+  background: #e8f0fe;
+  color: #1a73e8;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+
+.panel__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+/* ── Interaction Form ───────────────────────────────────────── */
+.interaction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── Form Field ─────────────────────────────────────────────── */
+.form-field {
+  padding: 14px 16px;
+  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: border-color 0.2s;
+}
+
+.form-field:hover {
+  border-color: #e8eaed;
+}
+
+.form-field--empty {
+  opacity: 0.7;
+}
+
+.form-field__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.form-field__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #80868b;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.form-field__ai-badge {
+  font-size: 11px;
+  font-weight: 500;
+  color: #1a73e8;
+  background: #e8f0fe;
+  padding: 2px 8px;
+  border-radius: 20px;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.form-field__value {
+  font-size: 14px;
+  color: #202124;
+  min-height: 22px;
+}
+
+.form-field__placeholder {
+  color: #bdc1c6;
+  font-style: italic;
+}
+
+/* ── Field Highlight Animation ──────────────────────────────── */
+.field-highlight {
+  border-radius: 4px;
+  transition: background-color 1.5s ease;
+}
+
+.field-highlight--active {
+  animation: highlightPulse 1.8s ease forwards;
+}
+
+@keyframes highlightPulse {
+  0%   { background-color: #fff9c4; }
+  30%  { background-color: #fff176; }
+  100% { background-color: transparent; }
+}
+
+/* ── Pill / Badge ───────────────────────────────────────────── */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+/* ── Date Display ───────────────────────────────────────────── */
+.date-display {
+  font-size: 14px;
+  font-weight: 500;
+  color: #202124;
+}
+
+/* ── Location Display ───────────────────────────────────────── */
+.location-display {
+  font-size: 14px;
+  color: #202124;
+}
+
+/* ── Chip List ──────────────────────────────────────────────── */
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: #f1f3f4;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #3c4043;
+  border: 1px solid #e8eaed;
+}
+
+.chip--product {
+  background: #e8f0fe;
+  color: #1557b0;
+  border-color: #c5d9f5;
+}
+
+/* ── Text Block ─────────────────────────────────────────────── */
+.text-block {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #3c4043;
+  white-space: pre-wrap;
+}
+
+.text-block--next-steps {
+  color: #1557b0;
+  background: #e8f0fe;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+/* ── Resource List ──────────────────────────────────────────── */
+.resource-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.resource-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #f8f9fa;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.resource-list__name {
+  color: #3c4043;
+  font-weight: 500;
+}
+
+.resource-list__qty {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1a73e8;
+  background: #e8f0fe;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* ── AI Summary Box ─────────────────────────────────────────── */
+.ai-summary-box {
+  display: flex;
+  gap: 10px;
+  background: #e8f4fd;
+  border: 1px solid #bbdefb;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.ai-summary-box__icon {
+  font-size: 18px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.ai-summary-box p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #0d47a1;
+}
+
+/* ── Sentiment Badge ────────────────────────────────────────── */
+.sentiment-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sentiment-badge__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* ── Follow-up List ─────────────────────────────────────────── */
+.followup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  counter-reset: followup;
+}
+
+.followup-list__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #f8f9fa;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #3c4043;
+  line-height: 1.5;
+  counter-increment: followup;
+}
+
+.followup-list__item::before {
+  content: counter(followup);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: #1a73e8;
+  color: #fff;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ── HCP Badge ──────────────────────────────────────────────── */
+.hcp-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #f8f9fa;
+  border: 1px solid #e8eaed;
+  border-radius: 10px;
+}
+
+.hcp-badge__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a73e8;
+  flex-shrink: 0;
+}
+
+.hcp-badge__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.hcp-badge__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #202124;
+}
+
+.hcp-badge__specialty {
+  font-size: 12px;
+  color: #1a73e8;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+.hcp-badge__institution {
+  font-size: 11px;
+  color: #80868b;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hcp-badge__matched {
+  font-size: 11px;
+  font-weight: 600;
+  color: #2e7d32;
+  background: #e8f5e9;
+  padding: 3px 8px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.hcp-badge__matched-icon {
+  margin-right: 2px;
+}
