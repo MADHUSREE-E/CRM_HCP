@@ -39,7 +39,7 @@ function ChatPanel() {
           <span className="chat-panel__robot-icon">🤖</span>
           <div>
             <div className="chat-panel__title">AI Assistant</div>
-            <div className="chat-panel__subtitle">Describe your HCP interaction</div>
+            <div className="chat-panel__subtitle">Log Interaction via chat</div>
           </div>
         </div>
         <div className={`chat-panel__status${isLoading ? ' chat-panel__status--active' : ''}`}>

@@ -77,10 +77,14 @@ function InteractionForm() {
 
   return (
     <div className="interaction-form">
+      {/* Section Header */}
+      <div className="form-section-header">
+        <h2 className="form-section-title">Interaction Details</h2>
+      </div>
 
       {/* HCP Name */}
       <FormField
-        label="HCP"
+        label="HCP Name"
         fieldName="hcp_name"
         isHighlighted={isHL('hcp_name') || isHL('hcp_specialty')}
         isEmpty={!hcp_name}

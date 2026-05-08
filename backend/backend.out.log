@@ -1,0 +1,27 @@
+INFO:     127.0.0.1:57852 - "GET /api/interactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57852 - "GET /api/interactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57852 - "GET /api/interactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57852 - "GET /api/interactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51639 - "OPTIONS /api/chat HTTP/1.1" 200 OK
+[LLM] primary model llama-3.3-70b-versatile failed: Connection error.; trying fallback
+[LLM] fallback model also failed: Connection error.
+[LLM] primary model llama-3.3-70b-versatile failed: Connection error.; trying fallback
+[LLM] fallback model also failed: Connection error.
+[extract] LLM call failed: Connection error.
+[LLM] primary model llama-3.3-70b-versatile failed: Connection error.; trying fallback
+[LLM] fallback model also failed: Connection error.
+[LLM] primary model llama-3.3-70b-versatile failed: Connection error.; trying fallback
+[LLM] fallback model also failed: Connection error.
+[LLM] primary model llama-3.3-70b-versatile failed: Connection error.; trying fallback
+[LLM] fallback model also failed: Connection error.
+[LLM] primary model llama-3.3-70b-versatile failed: Connection error.; trying fallback
+[LLM] fallback model also failed: Connection error.
+[extract] LLM call failed: Connection error.
+[LLM] primary model llama-3.3-70b-versatile failed: Connection error.; trying fallback
+[LLM] fallback model also failed: Connection error.
+[LLM] primary model llama-3.3-70b-versatile failed: Connection error.; trying fallback
+[LLM] fallback model also failed: Connection error.
+INFO:     127.0.0.1:65053 - "GET /api/interactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65053 - "GET /api/interactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65053 - "GET /api/interactions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65053 - "GET /api/interactions HTTP/1.1" 200 OK

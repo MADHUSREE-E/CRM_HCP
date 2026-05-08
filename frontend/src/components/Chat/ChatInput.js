@@ -37,7 +37,7 @@ function ChatInput({ onSend, disabled }) {
           value={text}
           onChange={handleInput}
           onKeyDown={handleKeyDown}
-          placeholder="Describe your interaction… e.g., Met Dr. Sharma at Apollo today, discussed Cardivex trial data, she was very interested"
+          placeholder="Describe Interaction..."
           disabled={disabled}
           rows={2}
         />

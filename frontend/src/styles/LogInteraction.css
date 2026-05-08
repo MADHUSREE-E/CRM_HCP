@@ -211,6 +211,21 @@
   gap: 4px;
 }
 
+/* ── Form Section Header ────────────────────────────────────── */
+.form-section-header {
+  padding: 14px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  margin-bottom: 8px;
+}
+
+.form-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #202124;
+  margin: 0;
+}
+
 /* ── Form Field ─────────────────────────────────────────────── */
 .form-field {
   padding: 14px 16px;

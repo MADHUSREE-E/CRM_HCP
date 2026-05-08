@@ -247,12 +247,86 @@ def generate_ai_summary(extracted: dict) -> str:
 #  Tool 1: extract_and_log_interaction
 # ─────────────────────────────────────────────
 
+def _extract_with_fallback_parser(message: str, today: str) -> dict:
+    """Fallback parser when LLM API is not available. Uses regex/text patterns to extract fields."""
+    import re
+    
+    result = {
+        "hcp_name": "",
+        "rep_name": None,
+        "interaction_type": "in_person",
+        "interaction_date": today,
+        "interaction_time": "",
+        "location": "",
+        "attendees": [],
+        "products_discussed": [],
+        "topics_discussed": "",
+        "objectives": "",
+        "materials_shared": [],
+        "samples_distributed": [],
+        "notes": "",
+    }
+    
+    # Extract HCP name (look for "Dr." or names after "Met")
+    dr_match = re.search(r'\bDr\.? ([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)', message, re.IGNORECASE)
+    if dr_match:
+        result["hcp_name"] = f"Dr. {dr_match.group(1)}"
+    
+    # Extract location (hospital, clinic, etc.)
+    loc_match = re.search(r'at\s+([A-Z][A-Za-z\s]+(?:Hospital|Clinic|Medical|Center|Institute))', message)
+    if loc_match:
+        result["location"] = loc_match.group(1).strip()
+    
+    # Extract time (e.g., "2pm", "2:30pm", "14:00")
+    # If message contains edit keywords, take the LAST time mentioned; otherwise take the FIRST
+    is_edit_request = any(word in message.lower() for word in ['change', 'update', 'correct', 'make it', 'it was', 'fix', 'wrong', 'actually', 'to '])
+    time_pattern = r'(\d{1,2}):?(\d{2})?\s*(am|pm|AM|PM)?|(\d{1,2})(am|pm|AM|PM)'
+    time_matches = list(re.finditer(time_pattern, message, re.IGNORECASE))
+    
+    if time_matches:
+        # For edit requests, use the last time; for new interactions, use the first
+        time_match = time_matches[-1] if is_edit_request else time_matches[0]
+        hour = time_match.group(1) or time_match.group(4)
+        minute = time_match.group(2) or "00"
+        period = (time_match.group(3) or time_match.group(5) or "").lower()
+        hour = int(hour)
+        if period == "pm" and hour != 12:
+            hour += 12
+        elif period == "am" and hour == 12:
+            hour = 0
+        result["interaction_time"] = f"{hour:02d}:{minute}"
+    
+    # Extract products (look for capitalized product names)
+    products = re.findall(r'\b([A-Z][a-z]+(?:ivex|tech|med|care|plus)?)\b', message)
+    # Filter out common words
+    stopwords = {'Met', 'Dr', 'Hospital', 'Clinic', 'Today', 'Discussed', 'Shared', 'The', 'Her', 'His', 'With', 'For', 'And', 'She', 'He', 'Was', 'Very', 'Asked', 'Follow', 'Product', 'Change', 'Update', 'Correct', 'Make', 'Fix', 'Wrong', 'Actually'}
+    result["products_discussed"] = [p for p in products if p not in stopwords and len(p) > 2][:5]
+    
+    # Extract numbers for materials and samples
+    num_match = re.search(r'(\d+)\s+(?:product\s+)?brochures?', message, re.IGNORECASE)
+    if num_match:
+        result["materials_shared"] = [{"name": "Product brochures", "quantity": int(num_match.group(1))}]
+    
+    sample_match = re.search(r'(\d+)\s+samples?', message, re.IGNORECASE)
+    if sample_match:
+        result["samples_distributed"] = [{"product": "Samples", "quantity": int(sample_match.group(1))}]
+    
+    # Extract topics and notes
+    result["topics_discussed"] = re.sub(r'shared|discussed|met|at|with|today|change|update|correct|fix', '', message, flags=re.IGNORECASE).strip()[:200]
+    
+    # Check for positive sentiment indicators
+    positive_words = ['interested', 'very', 'positive', 'great', 'excellent', 'happy', 'pleased']
+    result["notes"] = "HCP showed interest in discussion" if any(word in message.lower() for word in positive_words) else ""
+    
+    return result
+
+
 def tool_extract_and_log_interaction(message: str, db: Session) -> dict:
     today = datetime.now().strftime("%Y-%m-%d")
 
     system = f"""You are a pharmaceutical CRM data extraction assistant.
 Today's date is {today}.
-Extract structured interaction data from the user's natural language description.
+Extract ALL structured interaction data from the user's natural language description.
 Return ONLY a valid JSON object — no markdown, no extra text:
 {{
   "hcp_name": "Dr. Full Name",
@@ -261,8 +335,8 @@ Return ONLY a valid JSON object — no markdown, no extra text:
   "interaction_date": "{today}",
   "interaction_time": "14:00",
   "location": "hospital or clinic name",
-  "attendees": [],
-  "products_discussed": ["Product A"],
+  "attendees": ["person1", "person2"],
+  "products_discussed": ["Product A", "Product B"],
   "topics_discussed": "detailed description of topics covered",
   "materials_shared": [{{"name": "brochure title", "quantity": 2}}],
   "samples_distributed": [{{"product": "ProductName", "quantity": 5}}],
@@ -270,28 +344,39 @@ Return ONLY a valid JSON object — no markdown, no extra text:
   "notes": "additional observations"
 }}
 
-CRITICAL EXTRACTION RULES — read carefully:
-- Extract ONLY information that is EXPLICITLY stated in the user's message.
-- Do NOT invent, hallucinate, guess, or carry over information that isn't in this specific message.
-- Do NOT use placeholder, example, or default values from this prompt.
-- If a field is not clearly mentioned, return null (for scalar fields) or [] (for list fields).
-- Empty/missing is ALWAYS better than made up.
+COMPREHENSIVE EXTRACTION RULES:
+1. Extract EVERY piece of information explicitly stated in the message
+2. For location: extract the hospital/clinic/venue name if mentioned
+3. For HCP name: extract the doctor/HCP name if mentioned (Dr. Name, name, etc.)
+4. For attendees: if doctor/attendees are mentioned, list them
+5. For products_discussed: extract any product names mentioned
+6. For topics_discussed: summarize what was discussed
+7. For materials_shared: if brochures/materials mentioned with quantity, extract as objects
+8. For samples_distributed: if samples mentioned with product and quantity, extract as objects
+9. For objectives: infer the purpose of the meeting from context
+10. For notes: capture any observations about sentiment/reactions
 
 Format rules:
-- interaction_type must be one of: in_person, phone_call, virtual_meeting, email, conference.
-  Default to "in_person" ONLY if the user clearly describes meeting in person; otherwise null.
-- interaction_date: YYYY-MM-DD; use {today} only if user says "today"/"this morning" etc.; else null.
-- interaction_time: HH:MM 24h; null if not mentioned.
-- attendees, products_discussed, materials_shared, samples_distributed, follow_up_actions:
-  empty list [] if not mentioned — never make up product names, brochures, or attendees.
-- topics_discussed, objectives, notes: short factual text drawn from the message; null if not stated."""
+- interaction_type must be one of: in_person, phone_call, virtual_meeting, email, conference
+- interaction_date: YYYY-MM-DD; use {today} if user says "today"/"this morning"
+- interaction_time: HH:MM 24h format (convert "2pm" to "14:00", "3:30pm" to "15:30", etc.)
+- attendees: list of names/roles mentioned
+- products_discussed: list of product names mentioned
+- materials_shared: list of {{"name": "item", "quantity": number}}
+- samples_distributed: list of {{"product": "name", "quantity": number}}
+- topics_discussed: full description of what was discussed
+- objectives: purpose or goals of the meeting
+- notes: observations, reactions, sentiment indicators
 
+KEY: Be thorough and extract ALL explicitly mentioned details from this specific message."""
+
+    extracted = {}
     try:
         raw = llm_call(system, message)
         extracted = extract_json_from_text(raw)
     except Exception as exc:
-        print(f"[extract] LLM call failed: {exc}")
-        extracted = {}
+        print(f"[extract] LLM call failed: {exc}; using fallback parser")
+        extracted = _extract_with_fallback_parser(message, today)
 
     if not extracted.get("hcp_name"):
         extracted["hcp_name"] = ""
@@ -299,6 +384,19 @@ Format rules:
         extracted["interaction_date"] = today
     if not extracted.get("interaction_type"):
         extracted["interaction_type"] = "in_person"
+    
+    # Ensure all fields have default values for the form
+    extracted.setdefault("location", "")
+    extracted.setdefault("attendees", [])
+    extracted.setdefault("products_discussed", [])
+    extracted.setdefault("topics_discussed", "")
+    extracted.setdefault("objectives", "")
+    extracted.setdefault("materials_shared", [])
+    extracted.setdefault("samples_distributed", [])
+    extracted.setdefault("notes", "")
+    extracted.setdefault("interaction_time", "")
+    extracted.setdefault("rep_name", None)
+    extracted.setdefault("hcp_specialty", "")
 
     hcp_id = None
     hcp_specialty = None
@@ -339,6 +437,97 @@ Format rules:
 #  Tool 2: edit_interaction
 # ─────────────────────────────────────────────
 
+def _edit_with_fallback_parser(message: str, current_form_state: dict) -> dict:
+    """Fallback parser for edit_interaction when LLM is unavailable."""
+    import re
+    
+    updated = {}
+    msg_lower = message.lower()
+    
+    # Detect what field is being edited from keywords
+    if 'time' in msg_lower or 'pm' in msg_lower or 'am' in msg_lower:
+        # Extract time using regex
+        time_pattern = r'(\d{1,2}):?(\d{2})?\s*(am|pm|AM|PM)?|(\d{1,2})(am|pm|AM|PM)'
+        time_matches = list(re.finditer(time_pattern, message, re.IGNORECASE))
+        if time_matches:
+            # Use the last time mentioned for edit operations
+            time_match = time_matches[-1]
+            hour = time_match.group(1) or time_match.group(4)
+            minute = time_match.group(2) or "00"
+            period = (time_match.group(3) or time_match.group(5) or "").lower()
+            hour = int(hour)
+            if period == "pm" and hour != 12:
+                hour += 12
+            elif period == "am" and hour == 12:
+                hour = 0
+            updated["interaction_time"] = f"{hour:02d}:{minute}"
+    
+    if 'date' in msg_lower or 'day' in msg_lower:
+        # Try to extract a date
+        date_pattern = r'(\d{4})-(\d{2})-(\d{2})|(\d{1,2})/(\d{1,2})/(\d{2,4})'
+        date_match = re.search(date_pattern, message)
+        if date_match:
+            if date_match.group(1):
+                updated["interaction_date"] = f"{date_match.group(1)}-{date_match.group(2)}-{date_match.group(3)}"
+            else:
+                m, d, y = date_match.group(4), date_match.group(5), date_match.group(6)
+                if len(y) == 2:
+                    y = f"20{y}"
+                updated["interaction_date"] = f"{y}-{m.zfill(2)}-{d.zfill(2)}"
+    
+    if 'location' in msg_lower or 'place' in msg_lower or 'hospital' in msg_lower or 'clinic' in msg_lower:
+        # Extract location
+        loc_pattern = r'(?:at|to|in)\s+([A-Z][A-Za-z\s]+(?:Hospital|Clinic|Medical|Center|Institute|Office|University))'
+        loc_match = re.search(loc_pattern, message)
+        if loc_match:
+            updated["location"] = loc_match.group(1).strip()
+    
+    if 'doctor' in msg_lower or 'hcp' in msg_lower or 'name' in msg_lower:
+        # Extract HCP name
+        name_pattern = r'(?:to|change to|correct to)\s+(?:Dr\.?\s+)?([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)'
+        name_match = re.search(name_pattern, message, re.IGNORECASE)
+        if name_match:
+            updated["hcp_name"] = name_match.group(1)
+    
+    if 'type' in msg_lower or 'meeting' in msg_lower or 'call' in msg_lower or 'email' in msg_lower or 'conference' in msg_lower:
+        # Extract interaction type
+        if 'phone' in msg_lower or 'call' in msg_lower:
+            updated["interaction_type"] = "phone_call"
+        elif 'virtual' in msg_lower or 'zoom' in msg_lower or 'meeting' in msg_lower:
+            updated["interaction_type"] = "virtual_meeting"
+        elif 'email' in msg_lower:
+            updated["interaction_type"] = "email"
+        elif 'conference' in msg_lower:
+            updated["interaction_type"] = "conference"
+        elif 'person' in msg_lower or 'face' in msg_lower:
+            updated["interaction_type"] = "in_person"
+    
+    if 'attendees' in msg_lower or 'people' in msg_lower or 'present' in msg_lower:
+        # Try to extract attendees (simplified)
+        attendees_match = re.search(r'(?:attendees?|people|present)\s*(?:were|are|:\s*)?(.+?)(?:\.|$)', message, re.IGNORECASE)
+        if attendees_match:
+            attendees_str = attendees_match.group(1)
+            # Split by comma or "and"
+            attendees = re.split(r',\s+|\s+and\s+', attendees_str)
+            updated["attendees"] = [a.strip() for a in attendees if a.strip()]
+    
+    if 'product' in msg_lower or 'discussed' in msg_lower:
+        # Try to extract products (simplified)
+        products_match = re.search(r'(?:products?|discussed?)\s*(?:were?|are|:\s*)?(.+?)(?:\.|$)', message, re.IGNORECASE)
+        if products_match:
+            products_str = products_match.group(1)
+            products = re.split(r',\s+|\s+and\s+', products_str)
+            updated["products_discussed"] = [p.strip() for p in products if p.strip()]
+    
+    if 'notes' in msg_lower or 'add' in msg_lower:
+        # Try to extract notes
+        notes_match = re.search(r'(?:notes?|add)\s*(?::\s*)?(.+?)(?:\.|$)', message, re.IGNORECASE)
+        if notes_match:
+            updated["notes"] = notes_match.group(1).strip()
+    
+    return updated
+
+
 def tool_edit_interaction(message: str, current_form_state: dict, db: Session = None) -> dict:
     form_state_str = json.dumps(current_form_state, indent=2, default=str)
 
@@ -362,13 +551,14 @@ Rules:
 - attendees, products_discussed, follow_up_actions: full updated list as JSON array
 - Return ONLY the fields that change — do not repeat unchanged fields"""
 
+    updated = {}
     try:
         raw = llm_call(system, f"User correction: {message}")
         updated = extract_json_from_text(raw)
         print(f"[edit_interaction] LLM extracted: {updated}")
     except Exception as e:
-        print(f"[edit_interaction] LLM extraction failed: {e}")
-        updated = {}
+        print(f"[edit_interaction] LLM extraction failed: {e}; using fallback parser")
+        updated = _edit_with_fallback_parser(message, current_form_state)
 
     # If the user changed the HCP's name, try to re-match against the database
     # so hcp_id stays consistent with hcp_name. Otherwise, on save+reload, the
@@ -497,13 +687,24 @@ history — user is asking about past interactions (keywords: last, previous, hi
 
 Return ONLY the single word: extract  OR  edit  OR  history"""
 
+        intent = "extract"
         try:
             raw = llm_call(system, last_msg)
             intent = raw.strip().lower().split()[0] if raw.strip() else "extract"
             if intent not in ("extract", "edit", "history"):
                 intent = "extract"
         except Exception:
-            intent = "extract"
+            # Fallback: keyword-based intent detection
+            msg_lower = last_msg.lower()
+            edit_keywords = ['change', 'update', 'correct', 'wrong', 'fix', 'it was', 'actually', 'make it', 'replace', 'set to']
+            history_keywords = ['last', 'previous', 'history', 'before', 'what did i', 'when was', 'earlier', 'past']
+            
+            if any(kw in msg_lower for kw in edit_keywords):
+                intent = "edit"
+            elif any(kw in msg_lower for kw in history_keywords):
+                intent = "history"
+            else:
+                intent = "extract"
 
         if intent == "edit" and not has_existing:
             intent = "extract"
