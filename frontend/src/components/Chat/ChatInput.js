@@ -1,18 +1,21 @@
 import React, { useState, useRef, useCallback } from 'react';
+import { useSelector } from 'react-redux';
+import LanguageSelector from './LanguageSelector';
 
 function ChatInput({ onSend, disabled }) {
+  const preferredLanguage = useSelector((state) => state.chat.detectedLanguage);
   const [text, setText] = useState('');
   const textareaRef = useRef(null);
 
   const handleSend = useCallback(() => {
     const trimmed = text.trim();
     if (!trimmed || disabled) return;
-    onSend(trimmed);
+    onSend(trimmed, preferredLanguage);
     setText('');
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
-  }, [text, disabled, onSend]);
+  }, [text, disabled, onSend, preferredLanguage]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -30,6 +33,9 @@ function ChatInput({ onSend, disabled }) {
 
   return (
     <div className="chat-input-area">
+      <div className="chat-input-toolbar">
+        <LanguageSelector />
+      </div>
       <div className="chat-input-box">
         <textarea
           ref={textareaRef}
@@ -37,7 +43,7 @@ function ChatInput({ onSend, disabled }) {
           value={text}
           onChange={handleInput}
           onKeyDown={handleKeyDown}
-          placeholder="Describe Interaction..."
+          placeholder="Describe Interaction in English, Telugu, or Hindi..."
           disabled={disabled}
           rows={2}
         />
@@ -54,7 +60,7 @@ function ChatInput({ onSend, disabled }) {
         </button>
       </div>
       <p className="chat-input-hint">
-        💡 Try: <em>"Change the time to 4pm"</em> · <em>"What were my last visits with this doctor?"</em> · <em>Shift+Enter for new line</em>
+        💡 Try: <em>"Change the time to 4pm"</em> · <em>"What were my last visits with this doctor?"</em> · <em>Shift+Enter for new line</em> 🌐 <em>Multi-language support: English, Telugu, Hindi</em>
       </p>
     </div>
   );

@@ -12,6 +12,8 @@ from langgraph.graph import StateGraph, END
 from sqlalchemy.orm import Session
 from dotenv import load_dotenv
 
+from app.utils.language_processor import get_language_processor, Language
+
 load_dotenv()
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
@@ -679,6 +681,14 @@ def make_router_node(db: Session):
         current = state.get("current_interaction") or state.get("extracted_fields") or {}
         has_existing = bool(current)
 
+        # Detect and translate language if not English
+        lang_processor = get_language_processor()
+        lang_info = lang_processor.process_input(last_msg)
+        messages[-1]["language_info"] = lang_info if messages else None
+        
+        # Use translated text for intent classification
+        text_for_intent = lang_info["translated_text"] if lang_info["is_translated"] else last_msg
+
         system = """Classify the user's message as exactly one of: extract, edit, history
 
 extract — user is describing a new HCP interaction (meeting, call, visit, conference)
@@ -689,13 +699,13 @@ Return ONLY the single word: extract  OR  edit  OR  history"""
 
         intent = "extract"
         try:
-            raw = llm_call(system, last_msg)
+            raw = llm_call(system, text_for_intent)
             intent = raw.strip().lower().split()[0] if raw.strip() else "extract"
             if intent not in ("extract", "edit", "history"):
                 intent = "extract"
         except Exception:
             # Fallback: keyword-based intent detection
-            msg_lower = last_msg.lower()
+            msg_lower = text_for_intent.lower()
             edit_keywords = ['change', 'update', 'correct', 'wrong', 'fix', 'it was', 'actually', 'make it', 'replace', 'set to']
             history_keywords = ['last', 'previous', 'history', 'before', 'what did i', 'when was', 'earlier', 'past']
             
@@ -709,7 +719,7 @@ Return ONLY the single word: extract  OR  edit  OR  history"""
         if intent == "edit" and not has_existing:
             intent = "extract"
 
-        return {"intent": intent}
+        return {"intent": intent, "messages": messages}
 
     return router_node
 
@@ -718,10 +728,20 @@ def make_extract_node(db: Session):
     def extract_node(state: AgentState) -> dict:
         messages = state.get("messages", [])
         last_msg = messages[-1]["content"] if messages else ""
+        
+        # Get language info and translated message
+        lang_info = messages[-1].get("language_info", {}) if messages else {}
+        translated_msg = lang_info.get("translated_text", last_msg) if lang_info else last_msg
+        detected_language = lang_info.get("detected_language", "en") if lang_info else "en"
+        is_translated = lang_info.get("is_translated", False) if lang_info else False
 
-        result = tool_extract_and_log_interaction(last_msg, db)
+        result = tool_extract_and_log_interaction(translated_msg, db)
         extracted = result.get("extracted_fields", {})
         hcp_id = result.get("hcp_id")
+        
+        # Store language info in extracted fields
+        extracted["detected_language"] = detected_language
+        extracted["is_translated"] = is_translated
 
         hcp_name = extracted.get("hcp_name") or "the HCP"
         itype = (extracted.get("interaction_type") or "interaction").replace("_", " ")
@@ -733,6 +753,13 @@ def make_extract_node(db: Session):
         sentiment_emoji = {"positive": "😊", "neutral": "😐", "negative": "😕"}.get(sentiment, "😐")
 
         reply_parts = [f"I've logged your interaction with **{hcp_name}**!"]
+        
+        # Add language info to response if input was translated
+        if is_translated:
+            lang_name = lang_info.get("language_name", detected_language)
+            confidence = f"{lang_info.get('confidence', 0) * 100:.0f}%"
+            reply_parts.append(f"(Detected language: {lang_name} - {confidence} confidence)")
+        
         if location:
             reply_parts.append(f"This was a **{itype}** at **{location}**.")
         if products:
@@ -762,9 +789,14 @@ def make_edit_node(db: Session):
     def edit_node(state: AgentState) -> dict:
         messages = state.get("messages", [])
         last_msg = messages[-1]["content"] if messages else ""
+        
+        # Get language info and translated message
+        lang_info = messages[-1].get("language_info", {}) if messages else {}
+        translated_msg = lang_info.get("translated_text", last_msg) if lang_info else last_msg
+        
         existing = {**(state.get("current_interaction") or {}), **(state.get("extracted_fields") or {})}
 
-        result = tool_edit_interaction(last_msg, existing, db=db)
+        result = tool_edit_interaction(translated_msg, existing, db=db)
         updated = result.get("updated_fields", {})
         merged = {**existing, **updated}
 
@@ -791,13 +823,18 @@ def make_history_node(db: Session):
     def history_node(state: AgentState) -> dict:
         messages = state.get("messages", [])
         last_msg = messages[-1]["content"] if messages else ""
+        
+        # Get language info and translated message
+        lang_info = messages[-1].get("language_info", {}) if messages else {}
+        translated_msg = lang_info.get("translated_text", last_msg) if lang_info else last_msg
+        
         hcp_id = state.get("hcp_id")
         extracted = state.get("extracted_fields") or {}
         hcp_name = extracted.get("hcp_name")
 
         system = "Extract the doctor's name from this message. Return ONLY the name — nothing else. If no name found, return empty string."
         try:
-            candidate = llm_call(system, last_msg).strip()
+            candidate = llm_call(system, translated_msg).strip()
             if candidate and len(candidate) < 100:
                 hcp_name = candidate
         except Exception:

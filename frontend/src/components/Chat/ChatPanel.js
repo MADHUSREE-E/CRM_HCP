@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import ChatMessage from './ChatMessage';
 import ChatInput from './ChatInput';
+import VoiceInput from './VoiceInput';
 import TypingIndicator from './TypingIndicator';
 import { sendMessage, addUserMessage } from '../../store/slices/chatSlice';
 import '../../styles/Chat.css';
@@ -19,13 +20,14 @@ function ChatPanel() {
   }, [messages, isLoading]);
 
   const handleSend = useCallback(
-    (text) => {
+    (text, preferredLanguage = 'en') => {
       dispatch(addUserMessage(text));
       dispatch(
         sendMessage({
           message: text,
           interactionId: savedInteractionId,
           currentFormState: formData,
+          preferredLanguage: preferredLanguage || 'en',
         })
       );
     },
@@ -66,6 +68,7 @@ function ChatPanel() {
       </div>
 
       <ChatInput onSend={handleSend} disabled={isLoading} />
+      <VoiceInput onVoiceInput={handleSend} />
     </div>
   );
 }

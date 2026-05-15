@@ -35,6 +35,9 @@ export const updateInteraction = (id, data) =>
 
 export const deleteInteraction = (id) => api.delete(`/api/interactions/${id}`);
 
-export const sendChatMessage = (payload) => api.post('/api/chat', payload);
+export const sendChatMessage = (payload) => {
+  // payload should include: message, interaction_id, current_form_state, preferred_language
+  return api.post('/api/chat', payload);
+};
 
 export default api;

@@ -1,0 +1,104 @@
+/* Voice Input Component */
+.voice-input-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #e0e0e0;
+}
+
+.voice-input-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.voice-btn {
+  padding: 8px 16px;
+  border: 2px solid #007bff;
+  background: white;
+  color: #007bff;
+  border-radius: 20px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.voice-btn:hover {
+  background: #007bff;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+}
+
+.voice-btn.listening {
+  background: #ff4444;
+  color: white;
+  border-color: #ff4444;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(255, 68, 68, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 68, 68, 0);
+  }
+}
+
+.send-btn {
+  border-color: #28a745;
+  color: #28a745;
+}
+
+.send-btn:hover {
+  background: #28a745;
+  color: white;
+}
+
+.clear-btn {
+  border-color: #dc3545;
+  color: #dc3545;
+}
+
+.clear-btn:hover {
+  background: #dc3545;
+  color: white;
+}
+
+.voice-transcript {
+  background: #f8f9fa;
+  border-left: 4px solid #007bff;
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #333;
+  word-break: break-word;
+  max-height: 80px;
+  overflow-y: auto;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .voice-input-controls {
+    gap: 6px;
+  }
+
+  .voice-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .voice-transcript {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+}

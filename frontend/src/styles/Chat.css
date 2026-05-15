@@ -245,6 +245,14 @@
   flex-shrink: 0;
 }
 
+.chat-input-toolbar {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
 .chat-input-box {
   display: flex;
   align-items: flex-end;

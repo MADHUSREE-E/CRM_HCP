@@ -65,9 +65,11 @@ class ChatRequest(BaseModel):
     message: str
     interaction_id: Optional[int] = None
     current_form_state: Optional[dict] = None
+    preferred_language: Optional[str] = 'en'  # User's preferred language: en, te, hi
 
 
 class ChatResponse(BaseModel):
     reply: str
     extracted_fields: dict
     tool_used: str
+    language_info: Optional[dict] = None
